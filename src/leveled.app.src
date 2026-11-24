@@ -7,7 +7,7 @@
         kernel,
         stdlib,
         lz4,
-        zstd
+        zstd_external
     ]},
     {maintainers, ["Martin Sumner"]},
     {licenses, ["Apache"]},

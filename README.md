@@ -2,7 +2,7 @@
 
 ## Introduction
 
-![Leveled OpenRiak Status](https://github.com/OpenRiak/leveled/actions/workflows/erlang.yml/badge.svg?branch=openriak-3.4)
+![Leveled OpenRiak Status](https://github.com/OpenRiak/leveled/actions/workflows/erlang.yml/badge.svg?branch=openriak-3.6)
 
 Leveled is a simple Key-Value store based on the concept of Log-Structured Merge Trees, with the following characteristics:
 
@@ -50,12 +50,12 @@ Please create an issue if you have any suggestions.  You can ping me <b>@masleed
 
 ## Running Leveled
 
-Unit and current tests in leveled should run with rebar3.  
+Unit and current tests in leveled should run with rebar3.
 
 A new database can be started by running
 
 ```
-{ok, Bookie} = leveled_bookie:book_start(StartupOptions)   
+{ok, Bookie} = leveled_bookie:book_start(StartupOptions)
 ```
 
 This will start a new Bookie.  It will start and look for existing data files, under the RootPath, and start empty if none exist.  Further information on startup options can be found here [here](docs/STARTUP_OPTIONS.md).

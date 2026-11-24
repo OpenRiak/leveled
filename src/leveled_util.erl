@@ -14,7 +14,9 @@
     safe_rename/4,
     regex_run/3,
     regex_compile/1,
-    regex_compile/2
+    regex_compile/2,
+    zstd_compress/1,
+    zstd_decompress/1
 ]).
 
 -define(WRITE_OPS, [binary, raw, read, write]).
@@ -125,6 +127,31 @@ safe_rename(TempFN, RealFN, BinData, ReadCheck) ->
         false ->
             ok
     end.
+
+
+%% when we move to support otp-28 and 30, when we drop external
+%% zstd-erlang app, scrap this ifdef:
+-if(?OTP_RELEASE >= 28).
+
+-spec zstd_compress(binary()) -> binary().
+zstd_compress(A) ->
+    iolist_to_binary(zstd:compress(A)).
+-spec zstd_decompress(binary()) -> binary().
+zstd_decompress(A) ->
+    iolist_to_binary(zstd:decompress(A)).
+
+-else.
+
+-spec zstd_compress(binary()) -> binary().
+zstd_compress(A) ->
+    zstd_external:compress(A).
+-spec zstd_decompress(binary()) -> binary().
+zstd_decompress(A) ->
+    zstd_external:decompress(A).
+
+-endif.
+
+
 
 %%%============================================================================
 %%% Test
