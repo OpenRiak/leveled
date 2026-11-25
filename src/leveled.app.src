@@ -6,8 +6,7 @@
     {applications, [
         kernel,
         stdlib,
-        lz4,
-        zstd_external
+        lz4
     ]},
     {maintainers, ["Martin Sumner"]},
     {licenses, ["Apache"]},

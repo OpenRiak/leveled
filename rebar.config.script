@@ -1,0 +1,25 @@
+OTP = list_to_integer(erlang:system_info(otp_release)),
+
+io:format("Since we are currently supporting otp-26 and 28,\n"
+          "this script is here to select between external zstd\n"
+          "(when building on otp-26) and one included in otp\n"
+          "(since otp-28).\n\n"
+          "When we drop support for otp < 28, this shim should be removed,\n"
+          "as well as leveled.app.src.script.\n\n", []),
+ExtraDeps =
+    case OTP < 28 of
+        true ->
+            io:format("This build will use external zstd\n\n", []),
+            [
+             {zstd_external, ".*",  %% used in otp-26, goes spare in otp-28
+              {git, "https://github.com/OpenRiak/zstd-erlang",
+               {branch, "openriak-3.6"}}}
+            ];
+        false ->
+            io:format("This build will use bundled zstd\n", []),
+            []
+    end,
+
+Deps = proplists:get_value(deps, CONFIG, []),
+
+lists:keystore(deps, 1, CONFIG, {deps, Deps ++ ExtraDeps}).
