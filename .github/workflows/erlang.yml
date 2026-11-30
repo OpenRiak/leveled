@@ -43,8 +43,6 @@ jobs:
         with:
           otp-version: "26.2"
       - uses: erlef/setup-elp@v1
-        with:
-          elp-version: "2026-06-10"
       - name: Compile
         run: ./rebar3 compile
       - name: Eqwalize
