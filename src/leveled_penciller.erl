@@ -2160,19 +2160,23 @@ find_nextkeys(
                 case Pointer0 of
                     {next, Owner, _SK} ->
                         {next, Owner, StartKey, EndKey};
-                    Pointer0
-                            when
-                                element(1, Pointer0) == next;
-                                element(1, Pointer0) == pointer ->
+                    Pointer0 when
+                        element(1, Pointer0) == next;
+                        element(1, Pointer0) == pointer
+                    ->
                         Pointer0
                 end,
             UpdList =
                 leveled_sst:sst_expandpointer(
+                    Pointer,
                     % The RestOfKeys by convention must now all be pointers - but
                     % the fact that the lis has a list of KVs followed by a
                     % list of pointers, cannot be expressed
                     % eqwalizer:ignore
-                    Pointer, RestOfKeys, ScanWidth, SegChecker, LowLastMod
+                    RestOfKeys,
+                    ScanWidth,
+                    SegChecker,
+                    LowLastMod
                 ),
             % Need to loop around at this level (LCnt) as we have not yet
             % examined a real key at this level

@@ -790,8 +790,9 @@ dirtyleaves_sorted_test() ->
             lists:seq(100000, 150000)
         ),
     ExtractFun =
-        fun({_T0, _B0, KB, _}, {is_hash, I0})
-                when is_binary(KB), is_integer(I0) ->
+        fun({_T0, _B0, KB, _}, {is_hash, I0}) when
+            is_binary(KB), is_integer(I0)
+        ->
             {KB, {is_hash, I0}}
         end,
     Tree1 =
@@ -1076,8 +1077,9 @@ tictac_perf_tester(KeyCount, TreeSize) ->
     io:format(user, "Generating new tree took ~w milliseconds~n", [SW2 - SW1]),
 
     ExtractFun =
-        fun({_T0, _B0, KB, _}, {is_hash, I0})
-                when is_binary(KB), is_integer(I0) ->
+        fun({_T0, _B0, KB, _}, {is_hash, I0}) when
+            is_binary(KB), is_integer(I0)
+        ->
             {KB, {is_hash, I0}}
         end,
 
