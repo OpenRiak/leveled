@@ -37,4 +37,4 @@ jobs:
     - name: Run tests
       run: ./rebar3 do xref, dialyzer, eunit
     - name: eqWAlizer
-      run: elp eqwalize-all --no-connect --bail-on-error
+      run: elp eqwalize-all --bail-on-error
