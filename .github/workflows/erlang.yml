@@ -41,8 +41,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: '26.2'
+          otp-version: "26.2"
       - uses: erlef/setup-elp@v1
         with:
-          elp-version: '2026-06-10'
-      - run: elp eqwalize-all --bail-on-error
+          elp-version: "2026-06-10"
+      - name: Compile
+        run: ./rebar3 compile
+      - name: Eqwalize
+        run: elp eqwalize-all --bail-on-error
