@@ -302,7 +302,7 @@ tictactree(SnapFun, {Tag, Bucket, Query}, JournalCheck, TreeSize, Filter) ->
 
 -spec foldheads_allkeys(
     snap_fun(),
-    leveled_codec:tag(),
+    leveled_head:headonly_tag() | leveled_head:object_tag(),
     fold_objects_fun() | {fold_objects_fun(), foldacc()},
     boolean() | defer,
     false | list(integer()),
@@ -336,7 +336,7 @@ foldheads_allkeys(
 
 -spec foldobjects_allkeys(
     snap_fun(),
-    leveled_codec:tag(),
+    leveled_head:headonly_tag() | leveled_head:object_tag(),
     fold_objects_fun() | {fold_objects_fun(), foldacc()},
     key_order | sqn_order
 ) ->
@@ -451,7 +451,7 @@ foldobjects_allkeys(SnapFun, Tag, FoldObjectsFun, sqn_order) ->
 
 -spec foldobjects_bybucket(
     snap_fun(),
-    leveled_codec:tag(),
+    leveled_head:headonly_tag() | leveled_head:object_tag(),
     list(key_range()),
     fold_objects_fun() | {fold_objects_fun(), foldacc()}
 ) ->
@@ -465,7 +465,7 @@ foldobjects_bybucket(SnapFun, Tag, KeyRanges, FoldFun) ->
 
 -spec foldheads_bybucket(
     snap_fun(),
-    leveled_codec:tag(),
+    leveled_head:headonly_tag() | leveled_head:object_tag(),
     list(key_range()),
     fold_objects_fun() | {fold_objects_fun(), foldacc()},
     boolean() | defer,
@@ -555,7 +555,7 @@ get_nextbucket(NextBucket, NextKey, Tag, LedgerSnapshot, BKList, {C, L}) ->
 
 -spec foldobjects(
     snap_fun(),
-    atom(),
+    leveled_head:object_tag() | leveled_head:headonly_tag(),
     list(),
     fold_objects_fun() | {fold_objects_fun(), foldacc()},
     false | {true, boolean()},
@@ -576,7 +576,7 @@ foldobjects(SnapFun, Tag, KeyRanges, FoldObjFun, DeferredFetch, SegmentList) ->
 
 -spec foldobjects(
     snap_fun(),
-    atom(),
+    leveled_head:object_tag() | leveled_head:headonly_tag(),
     list(),
     fold_objects_fun() | {fold_objects_fun(), foldacc()},
     false | {true, boolean() | defer},

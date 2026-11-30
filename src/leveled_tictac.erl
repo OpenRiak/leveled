@@ -789,10 +789,15 @@ dirtyleaves_sorted_test() ->
             end,
             lists:seq(100000, 150000)
         ),
+    ExtractFun =
+        fun({_T0, _B0, KB, _}, {is_hash, I0})
+                when is_binary(KB), is_integer(I0) ->
+            {KB, {is_hash, I0}}
+        end,
     Tree1 =
         lists:foldl(
             fun({K, V}, Acc) ->
-                add_kv(Acc, K, V, fun(K0, V0) -> {element(3, K0), V0} end)
+                add_kv(Acc, K, V, ExtractFun)
             end,
             Tree0,
             KVL1
@@ -800,7 +805,7 @@ dirtyleaves_sorted_test() ->
     Tree2 =
         lists:foldl(
             fun({K, V}, Acc) ->
-                add_kv(Acc, K, V, fun(K0, V0) -> {element(3, K0), V0} end)
+                add_kv(Acc, K, V, ExtractFun)
             end,
             Tree0,
             KVL2
@@ -1029,9 +1034,12 @@ find_dirtysegments_withanemptytree_test() ->
     T1 = new_tree(t1),
     T2 = new_tree(t2),
     ?assertMatch([], find_dirtysegments(fetch_root(T1), fetch_root(T2))),
-
+    ExtractFun =
+        fun(B, K) when is_binary(B), is_binary(K) ->
+            {B, K}
+        end,
     {T3, DS1} =
-        add_kv(T2, <<"TestKey">>, <<"V1">>, fun(B, K) -> {B, K} end, true),
+        add_kv(T2, <<"TestKey">>, <<"V1">>, ExtractFun, true),
     ExpectedAnswer = [DS1 div 256],
     ?assertMatch(ExpectedAnswer, find_dirtysegments(<<>>, fetch_root(T3))),
     ?assertMatch(ExpectedAnswer, find_dirtysegments(fetch_root(T3), <<>>)).
@@ -1067,11 +1075,15 @@ tictac_perf_tester(KeyCount, TreeSize) ->
     SW2 = os:system_time(millisecond),
     io:format(user, "Generating new tree took ~w milliseconds~n", [SW2 - SW1]),
 
+    ExtractFun =
+        fun({_T0, _B0, KB, _}, {is_hash, I0})
+                when is_binary(KB), is_integer(I0) ->
+            {KB, {is_hash, I0}}
+        end,
+
     UpdTree =
         lists:foldl(
-            fun({K, V}, Acc) ->
-                add_kv(Acc, K, V, fun(K0, V0) -> {element(3, K0), V0} end)
-            end,
+            fun({K, V}, Acc) -> add_kv(Acc, K, V, ExtractFun) end,
             Tree,
             KVL
         ),

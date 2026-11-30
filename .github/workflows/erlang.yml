@@ -27,9 +27,14 @@ jobs:
       uses: erlef/setup-beam@v1
       with:
         otp-version: ${{ matrix.otp }}
+    - uses: erlef/setup-elp@v1
+      with:
+        elp-version: "2026-06-10"
     - name: Compile
       run: ./rebar3 compile
     - name: Check format
       run: ./rebar3 fmt --check
     - name: Run tests
       run: ./rebar3 do xref, dialyzer, eunit
+    - name: eqWAlizer
+      run: elp eqwalize-all --no-connect --bail-on-error

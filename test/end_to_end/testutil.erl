@@ -2,6 +2,8 @@
 
 -include("../include/leveled.hrl").
 
+-eqwalizer(ignore).
+
 -export([init_per_suite/1, end_per_suite/1]).
 
 -export([

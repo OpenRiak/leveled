@@ -2,6 +2,8 @@
 
 -include("leveled.hrl").
 
+-eqwalizer(ignore).
+
 -define(KEY_ONLY, {false, undefined}).
 
 -export([all/0, init_per_suite/1, end_per_suite/1]).
