@@ -44,5 +44,5 @@ jobs:
           otp-version: '26.2'
       - uses: erlef/setup-elp@v1
         with:
-           elp-version: 2026-06-10
+          elp-version: '2026-06-10'
       - run: elp eqwalize-all --bail-on-error
