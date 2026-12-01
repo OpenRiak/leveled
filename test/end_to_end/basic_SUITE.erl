@@ -1,5 +1,9 @@
 -module(basic_SUITE).
+
 -include("leveled.hrl").
+
+-eqwalizer(ignore).
+
 -export([all/0, init_per_suite/1, end_per_suite/1]).
 -export([
     simple_put_fetch_head_delete/1,

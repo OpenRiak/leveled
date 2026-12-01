@@ -99,13 +99,13 @@ clerk_push(Pid, Work) ->
 clerk_loglevel(Pid, LogLevel) ->
     gen_server:cast(Pid, {log_level, LogLevel}).
 
--spec clerk_addlogs(pid(), list(string())) -> ok.
+-spec clerk_addlogs(pid(), list(atom())) -> ok.
 %% @doc
 %% Add to the list of forced logs, a list of more forced logs
 clerk_addlogs(Pid, ForcedLogs) ->
     gen_server:cast(Pid, {add_logs, ForcedLogs}).
 
--spec clerk_removelogs(pid(), list(string())) -> ok.
+-spec clerk_removelogs(pid(), list(atom())) -> ok.
 %% @doc
 %% Remove from the list of forced logs, a list of forced logs
 clerk_removelogs(Pid, ForcedLogs) ->

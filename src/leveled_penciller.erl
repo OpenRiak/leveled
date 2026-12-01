@@ -452,7 +452,17 @@ pcl_fetchkeys(Pid, StartKey, EndKey, AccFun, InitAcc) ->
 pcl_fetchkeys(Pid, StartKey, EndKey, AccFun, InitAcc, By) ->
     gen_server:call(
         Pid,
-        {fetch_keys, StartKey, EndKey, AccFun, InitAcc, false, false, -1, By},
+        {
+            fetch_keys,
+            StartKey,
+            EndKey,
+            AccFun,
+            InitAcc,
+            false,
+            false,
+            minus1,
+            By
+        },
         infinity
     ).
 
@@ -495,7 +505,7 @@ pcl_fetchkeysbysegment(
                 % as the first element of a tuple with the actual accumulator
                 InitAcc;
             false ->
-                {-1, InitAcc}
+                {minus1, InitAcc}
         end,
     gen_server:call(
         Pid,
@@ -913,7 +923,7 @@ handle_call(
     Folder =
         fun() ->
             keyfolder(
-                maps:put(-1, FilteredL0, PersistedIterator),
+                maps:put(minus1, FilteredL0, PersistedIterator),
                 {StartKey, EndKey},
                 {AccFun, InitAcc, SnapshotTime},
                 {SegChecker, LastModRange0, MaxKeys}
@@ -1479,10 +1489,10 @@ sst_filename(ManSQN, Level, Count) ->
 %%%============================================================================
 
 -type update_forcedlogs_fun() :: fun((pid(), list(atom())) -> ok).
--type update_loglevel_fun() :: fun((pid(), atom()) -> ok).
+-type update_loglevel_fun() :: fun((pid(), leveled_log:log_level()) -> ok).
 
 -spec update_clerk
-    (pid() | undefined, update_loglevel_fun(), atom()) -> ok;
+    (pid() | undefined, update_loglevel_fun(), leveled_log:log_level()) -> ok;
     (pid() | undefined, update_forcedlogs_fun(), list(atom())) -> ok.
 update_clerk(undefined, _F, _T) ->
     ok;
@@ -1890,11 +1900,11 @@ maybelog_fetch_timing(
     #{
         leveled_pmanifest:lsm_level() =>
             list(leveled_sst:expandable_pointer() | leveled_codec:ledger_kv()),
-        -1 =>
+        minus1 =>
             list(leveled_codec:ledger_kv())
     }.
 -type max_keys() :: unlimited | non_neg_integer().
--type iterator_level() :: -1 | leveled_pmanifest:lsm_level().
+-type iterator_level() :: minus1 | leveled_pmanifest:lsm_level().
 -type search_info() ::
     {
         {leveled_codec:ledger_key(), leveled_codec:ledger_key()},
@@ -1911,7 +1921,7 @@ maybelog_fetch_timing(
     {
         leveled_sst:segment_check_fun(),
         {non_neg_integer(), pos_integer() | infinity},
-        -1 | non_neg_integer()
+        minus1 | non_neg_integer()
     }
 ) -> {non_neg_integer(), term()} | term().
 keyfolder(
@@ -1933,11 +1943,11 @@ keyfolder(
         end,
     MaxKeys =
         case KeyLimit of
-            -1 -> unlimited;
+            minus1 -> unlimited;
             KeyLimit when is_integer(KeyLimit), KeyLimit >= 0 -> KeyLimit
         end,
     keyfolder(
-        maps:update_with(-1, StripIMMFun, Iterator),
+        maps:update_with(minus1, StripIMMFun, Iterator),
         InitAcc,
         MaxKeys,
         {?FOLD_SCANWIDTH, lists:sort(maps:keys(Iterator))},
@@ -2150,12 +2160,23 @@ find_nextkeys(
                 case Pointer0 of
                     {next, Owner, _SK} ->
                         {next, Owner, StartKey, EndKey};
-                    Pointer0 ->
+                    Pointer0 when
+                        element(1, Pointer0) == next;
+                        element(1, Pointer0) == pointer
+                    ->
                         Pointer0
                 end,
             UpdList =
                 leveled_sst:sst_expandpointer(
-                    Pointer, RestOfKeys, ScanWidth, SegChecker, LowLastMod
+                    Pointer,
+                    % The RestOfKeys by convention must now all be pointers - but
+                    % the fact that the lis has a list of KVs followed by a
+                    % list of pointers, cannot be expressed
+                    % eqwalizer:ignore
+                    RestOfKeys,
+                    ScanWidth,
+                    SegChecker,
+                    LowLastMod
                 ),
             % Need to loop around at this level (LCnt) as we have not yet
             % examined a real key at this level
@@ -2190,10 +2211,10 @@ pcl_fetch(Pid, Key) ->
 
 keyfolder_test(IMMiter, SSTiter, StartKey, EndKey, {AccFun, Acc, Now}) ->
     keyfolder(
-        maps:put(-1, IMMiter, SSTiter),
+        maps:put(minus1, IMMiter, SSTiter),
         {StartKey, EndKey},
         {AccFun, Acc, Now},
-        {false, {0, infinity}, -1}
+        {false, {0, infinity}, minus1}
     ).
 
 convert_qmanifest_tomap(SSTiter) ->

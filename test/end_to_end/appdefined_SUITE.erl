@@ -1,5 +1,9 @@
 -module(appdefined_SUITE).
+
 -include("leveled.hrl").
+
+-eqwalizer(ignore).
+
 -export([all/0, init_per_suite/1, end_per_suite/1]).
 -export([
     application_defined_tag/1,

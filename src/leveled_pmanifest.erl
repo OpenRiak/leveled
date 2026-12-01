@@ -16,10 +16,6 @@
 
 -module(leveled_pmanifest).
 
-% Test uses extracted/edited array related to specific issue, which is not in
-% an expected format
--eqwalizer({nowarn_function, potential_issue_test/0}).
-
 -include("leveled.hrl").
 
 -export([
