@@ -320,7 +320,7 @@
         % Define an alternative to the compression method to be used by the
         % ledger only.  Default is as_store - use the method defined as
         % compression_method for the whole store
-        | {ledger_value_version, 2 | 3}
+        | {ledger_value_version, v2 | v3}
         % version 2 uses a tuple for the value in the ledger, whereas version
         % 3 has a purely binary value to support direct decoding
         | {block_version, 0 | 1}
