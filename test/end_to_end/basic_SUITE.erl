@@ -1417,22 +1417,22 @@ many_put_fetch_switchledgerversion(_Config) ->
     {T0, ok} =
         timer:tc(
             fun many_put_fetch_switch_tester/1,
-            [set_ledgermd_version_start_opts(2, 3, 2)]
+            [set_ledgermd_version_start_opts(v2, v3, v2)]
         ),
     {T1, ok} =
         timer:tc(
             fun many_put_fetch_switch_tester/1,
-            [set_ledgermd_version_start_opts(3, 2, 3)]
+            [set_ledgermd_version_start_opts(v3, v2, v3)]
         ),
     {T2, ok} =
         timer:tc(
             fun many_put_fetch_switch_tester/1,
-            [set_ledgermd_version_start_opts(3, 3, 3)]
+            [set_ledgermd_version_start_opts(v3, v3, v3)]
         ),
     {T3, ok} =
         timer:tc(
             fun many_put_fetch_switch_tester/1,
-            [set_ledgermd_version_start_opts(2, 2, 2)]
+            [set_ledgermd_version_start_opts(v2, v2, v2)]
         ),
     io:format(
         "Test timings switching ~w ~w all l3 ~w all l2 ~w~n",
