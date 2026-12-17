@@ -213,7 +213,7 @@
 ]}.
 
 %% @doc Statistic monitoring proportion
-%% The proportion of requests to be convered by stats, an integer between
+%% The proportion of requests to be converted by stats, an integer between
 %% 0 and 100.  There is no flow control, so setting this too high could
 %% possibly overflow the leveled_monitor mailbox.
 {mapping, "leveled.stats_percentage", "leveled.stats_percentage", [
@@ -228,4 +228,16 @@
 {mapping, "leveled.stats_logfrequency", "leveled.stats_logfrequency", [
   {default, 30},
   {datatype, integer}
+]}.
+
+%% @doc Ledger Value Version
+%% There are two supported formats for the ledger value version - v2 and v3.
+%% v2 is the default in Riak 3.4.2, as only v2 is understood by previous
+%% versions of Riak - to allow a change to 3.4.2 to be reverted.
+%% Better performance can be gained from using v3,  and this will be the
+%% default in a future release.
+{mapping, "leveled.ledger_value_version", "leveled.ledger_value_version", [
+  {default, v2},
+  {datatype, {enum, [v2, v3]}},
+  {commented, v3}
 ]}.

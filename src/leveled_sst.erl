@@ -3870,7 +3870,7 @@ generate_indexkey(Term, Count) ->
         "Key" ++ integer_to_list(Count),
         Count,
         infinity,
-        2
+        v2
     ).
 
 append_performance_test_() ->
@@ -5182,7 +5182,7 @@ hashmatching_bytreesize_test() ->
                     null},
             LKV =
                 leveled_codec:generate_ledgerkv(
-                    LK, X, V, byte_size(V), infinity, 2
+                    LK, X, V, byte_size(V), infinity, v2
                 ),
             {_Bucket, _Key, MetaValue, _Hashes, _LastMods} = LKV,
             {LK, MetaValue}
@@ -6020,7 +6020,7 @@ single_key_test() ->
             <<"Key">>,
             1,
             infinity,
-            2
+            v2
         ),
     {ok, P2, {IdxK, IdxK}, _Bloom2} =
         sst_new(?TEST_AREA, FileName, 1, [{IdxK, IdxV}], 6000, OptsSST),
@@ -6098,7 +6098,7 @@ strange_range_test() ->
     GenerateValue =
         fun(K) ->
             element(
-                3, leveled_codec:generate_ledgerkv(K, 1, V, 16, infinity, 2)
+                3, leveled_codec:generate_ledgerkv(K, 1, V, 16, infinity, v2)
             )
         end,
 
@@ -6131,7 +6131,7 @@ strange_range_test() ->
             <<"Key">>,
             1,
             infinity,
-            2
+            v2
         ),
     {ok, P2, {_FIdxK, _EIdxK}, _Bloom2} =
         sst_new(
@@ -6193,7 +6193,7 @@ blocks_required_test() ->
             element(
                 3,
                 leveled_codec:generate_ledgerkv(
-                    StdKey(I), I, Chunk, 32, infinity, 2
+                    StdKey(I), I, Chunk, 32, infinity, v2
                 )
             )
         end,
@@ -6202,7 +6202,7 @@ blocks_required_test() ->
             element(
                 3,
                 leveled_codec:generate_ledgerkv(
-                    IdxKey(I), I, <<>>, 0, infinity, 2
+                    IdxKey(I), I, <<>>, 0, infinity, v2
                 )
             )
         end,
