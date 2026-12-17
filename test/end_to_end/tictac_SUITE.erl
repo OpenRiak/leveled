@@ -46,7 +46,7 @@ multiput_subkeys_byvalue(V) ->
         {max_journalsize, 10000000},
         {max_pencillercachesize, 12000},
         {head_only, no_lookup},
-        {ledger_value_version, 2},
+        {ledger_value_version, v2},
         {sync_strategy, testutil:sync_strategy()}
     ],
     {ok, Bookie} = leveled_bookie:book_start(StartOpts2),
@@ -74,7 +74,7 @@ multiput_subkeys_byvalue(V) ->
             ledger_value_version,
             1,
             StartOpts2,
-            {ledger_value_version, 3}
+            {ledger_value_version, v3}
         ),
     {ok, Bookie3} = leveled_bookie:book_start(StartOpts3),
 

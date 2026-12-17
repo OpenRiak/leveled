@@ -42,8 +42,8 @@ end_per_suite(Config) ->
     testutil:end_per_suite(Config).
 
 expiring_indexes(_Config) ->
-    expiring_indexes_tester(2),
-    expiring_indexes_tester(3).
+    expiring_indexes_tester(v2),
+    expiring_indexes_tester(v3).
 
 expiring_indexes_tester(LVV) ->
     % Add objects to the store with index entries, where the objects (and hence
@@ -642,7 +642,7 @@ query_count(_Config) ->
     StartOpts2 = [
         {root_path, RootPath},
         {max_journalsize, 50000000},
-        {ledger_value_version, 2},
+        {ledger_value_version, v2},
         {sync_strategy, testutil:sync_strategy()}
     ],
     {ok, Book1} = leveled_bookie:book_start(StartOpts2),

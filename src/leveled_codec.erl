@@ -84,7 +84,7 @@
     integer() | undefined.
 -type lastmod_range() :: {integer(), pos_integer() | infinity}.
 
--type ledger_value_version() :: 2 | 3.
+-type ledger_value_version() :: v2 | v3.
 -type ledger_status() ::
     tomb | {active, non_neg_integer() | infinity}.
 -type primary_key() ::
@@ -922,9 +922,9 @@ gen_indexspec(Bucket, Key, IdxOp, IdxField, IdxTerm, SQN, TTL, VV) ->
     {
         to_objectkey(Bucket, Key, ?IDX_TAG, IdxField, IdxTerm),
         case VV of
-            2 ->
+            v2 ->
                 {SQN, Status, no_lookup, null};
-            3 ->
+            v3 ->
                 create_v3_value(SQN, Status, no_lookup, null, undefined)
         end
     }.
@@ -959,9 +959,9 @@ gen_headspec(
     {
         K,
         case VV of
-            2 ->
+            v2 ->
                 {SQN, Status, SegHash, Value, LMTS};
-            3 ->
+            v3 ->
                 create_v3_value(SQN, Status, SegHash, Value, LMTS)
         end
     };
@@ -1013,7 +1013,8 @@ set_status(remove, _TTL) ->
     dynamic(),
     integer(),
     non_neg_integer() | infinity,
-    ledger_value_version()
+    ledger_value_version() | v1
+    % v1 to be use donly in test
 ) ->
     {
         key(),
@@ -1047,12 +1048,12 @@ generate_ledgerkv(PrimaryKey, SQN, Obj, Size, TS, VV) ->
     LMD = get_last_lastmodification(LastMods),
     Value =
         case VV of
-            1 ->
+            v1 ->
                 % To be used in testing to recerate old objects
                 {SQN, Status, Hash, MD};
-            2 ->
+            v2 ->
                 {SQN, Status, Hash, MD, LMD};
-            3 ->
+            v3 ->
                 create_v3_value(SQN, Status, Hash, MD, LMD)
         end,
     {Bucket, Key, Value, {Hash, ObjHash}, LastMods}.
@@ -1289,14 +1290,14 @@ next_key({Type, Bucket}) when is_binary(Type), is_binary(Bucket) ->
 ) -> leveled_codec:ledger_value().
 convert_to_ledgerv(PK, SQN, Obj, Size, TS) ->
     {_B, _K, MV, _H, _LMs} =
-        leveled_codec:generate_ledgerkv(PK, SQN, Obj, Size, TS, 2),
+        leveled_codec:generate_ledgerkv(PK, SQN, Obj, Size, TS, v2),
     MV.
 
 accumulate_legacy_object_test() ->
     LK =
         to_objectkey(<<"Bucket1">>, <<"Key1">>, o),
     Chunk = crypto:strong_rand_bytes(64),
-    {_, _, LV, _, _} = generate_ledgerkv(LK, 100, Chunk, 64, infinity, 1),
+    {_, _, LV, _, _} = generate_ledgerkv(LK, 100, Chunk, 64, infinity, v1),
     Fun = fun(K, V, Acc) -> [{K, V} | Acc] end,
     {Acc, C} =
         maybe_accumulate(
@@ -1326,7 +1327,7 @@ indexspecs_test() ->
         {add, "t1_bin", "adbc123"},
         {remove, "t1_bin", "abdc456"}
     ],
-    Changes = idx_indexspecs(IndexSpecs, "Bucket", "Key2", 1, infinity, 2),
+    Changes = idx_indexspecs(IndexSpecs, "Bucket", "Key2", 1, infinity, v2),
     ?assertMatch(
         {
             {i, "Bucket", {"t1_int", 456}, "Key2"},
@@ -1388,7 +1389,7 @@ headspec_v0v1_test() ->
     TTL = infinity,
     ?assertMatch(
         true,
-        gen_headspec(V0, 1, TTL, 2) == gen_headspec(V1, 1, TTL, 2)
+        gen_headspec(V0, 1, TTL, v2) == gen_headspec(V1, 1, TTL, v2)
     ).
 
 v3_value_test() ->
