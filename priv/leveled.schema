@@ -232,12 +232,10 @@
 
 %% @doc Ledger Value Version
 %% There are two supported formats for the ledger value version - v2 and v3.
-%% v2 is the default in Riak 3.4.2, as only v2 is understood by previous
-%% versions of Riak - to allow a change to 3.4.2 to be reverted.
-%% Better performance can be gained from using v3,  and this will be the
-%% default in a future release.
+%% Following the release of Riak 4.0 - v3 is the default.  To be able to
+%% regress the release, upgrade from a version that supports v3 (>= 3.4.2)
 {mapping, "leveled.ledger_value_version", "leveled.ledger_value_version", [
-  {default, v2},
+  {default, v3},
   {datatype, {enum, [v2, v3]}},
   {commented, v3}
 ]}.
