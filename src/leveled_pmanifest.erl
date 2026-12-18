@@ -293,9 +293,11 @@ save_manifest(Manifest, RootPath) ->
         term_to_binary(
             Manifest#manifest{
                 snapshots = [],
-                pending_deletes = dict:new(), % Allow for rollback
+                % Allow for rollback
+                pending_deletes = dict:new(),
                 min_snapshot_sqn = 0,
-                blooms = dict:new() % Allow for rollback
+                % Allow for rollback
+                blooms = dict:new()
             }
         ),
     CRC = erlang:crc32(ManBin),
