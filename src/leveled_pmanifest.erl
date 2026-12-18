@@ -138,8 +138,10 @@
 -type manifest_owner() :: pid().
 -type lsm_level() :: 0..7.
 -type pending_deletions() ::
-    #{file:filename() => {non_neg_integer(), manifest_entry()}}.
--type blooms() :: map().
+    #{file:filename() => {non_neg_integer(), manifest_entry()}} | dict:dict().
+% dict:dict() used when saving to allow for compatibility with Riak 3.2.6.
+-type blooms() :: map() | dict:dict().
+% dict:dict() used when saving to allow for compatibility with Riak 3.2.6.
 -type selector_strategy() ::
     random | {grooming, fun((list(manifest_entry())) -> manifest_entry())}.
 
@@ -233,13 +235,23 @@ load_manifest(Manifest, LoadFun, SQNFun) ->
                 fun({P, B}, BAcc) ->
                     maps:put(P, B, BAcc)
                 end,
-            UpdBlooms =
-                lists:foldl(FoldBloomFun, AccMan#manifest.blooms, LvlBloom),
-            {
-                max(AccMaxSQN, SQN1),
-                AccMan#manifest{levels = UpdLevels, blooms = UpdBlooms},
-                AccFL ++ FileList
-            }
+            if
+                is_map(AccMan#manifest.blooms) ->
+                    UpdBlooms =
+                        lists:foldl(
+                            FoldBloomFun,
+                            AccMan#manifest.blooms,
+                            LvlBloom
+                        ),
+                    {
+                        max(AccMaxSQN, SQN1),
+                        AccMan#manifest{
+                            levels = UpdLevels,
+                            blooms = UpdBlooms
+                        },
+                        AccFL ++ FileList
+                    }
+            end
         end,
     lists:foldl(
         UpdateLevelFun,
@@ -255,7 +267,9 @@ load_manifest(Manifest, LoadFun, SQNFun) ->
 %% Close all the files in the manifest (using CloseEntryFun to call close on
 %% a file).  Firts all the files in the active manifest are called, and then
 %% any files which were pending deletion.
-close_manifest(Manifest, CloseEntryFun) ->
+close_manifest(Manifest = #manifest{pending_deletes = PDs}, CloseEntryFun) when
+    is_map(PDs)
+->
     CloseLevelFun =
         fun(LevelIdx) ->
             Level = array:get(LevelIdx, Manifest#manifest.levels),
@@ -267,7 +281,7 @@ close_manifest(Manifest, CloseEntryFun) ->
         fun(_FN, {_SQN, ME}) ->
             CloseEntryFun(ME)
         end,
-    maps:foreach(ClosePDFun, Manifest#manifest.pending_deletes).
+    maps:foreach(ClosePDFun, PDs).
 
 -spec save_manifest(manifest(), string()) -> ok.
 %% @doc
@@ -279,9 +293,9 @@ save_manifest(Manifest, RootPath) ->
         term_to_binary(
             Manifest#manifest{
                 snapshots = [],
-                pending_deletes = new_pending_deletions(),
+                pending_deletes = dict:new(), % Allow for rollback
                 min_snapshot_sqn = 0,
-                blooms = new_blooms()
+                blooms = dict:new() % Allow for rollback
             }
         ),
     CRC = erlang:crc32(ManBin),
@@ -387,17 +401,20 @@ report_manifest_level(Manifest, LevelIdx) ->
 %% entries can just be a single entry
 %%
 %% This is generally called on the level being merged down into.
-replace_manifest_entry(Manifest, ManSQN, LevelIdx, Removals, Additions) ->
+replace_manifest_entry(
+    Manifest = #manifest{pending_deletes = PDs},
+    ManSQN,
+    LevelIdx,
+    Removals,
+    Additions
+) when is_map(PDs) ->
     Levels = Manifest#manifest.levels,
     Level = array:get(LevelIdx, Levels),
     {UpdBlooms, StrippedAdditions} =
         update_blooms(Removals, Additions, Manifest#manifest.blooms),
     UpdLevel = replace_entry(LevelIdx, Level, Removals, StrippedAdditions),
     ?STD_LOG(pc019, ["insert", LevelIdx, UpdLevel]),
-    PendingDeletes =
-        update_pendingdeletes(
-            ManSQN, Removals, Manifest#manifest.pending_deletes
-        ),
+    PendingDeletes = update_pendingdeletes(ManSQN, Removals, PDs),
     UpdLevels = array:set(LevelIdx, UpdLevel, Levels),
     case is_empty(LevelIdx, UpdLevel) of
         true ->
@@ -445,17 +462,16 @@ insert_manifest_entry(Manifest, ManSQN, LevelIdx, Entry) ->
 ) -> manifest().
 %% @doc
 %% Remove a manifest entry (as it has been merged into the level below)
-remove_manifest_entry(Manifest, ManSQN, LevelIdx, Entry) ->
+remove_manifest_entry(
+    Manifest = #manifest{pending_deletes = PDs}, ManSQN, LevelIdx, Entry
+) when is_map(PDs) ->
     Levels = Manifest#manifest.levels,
     Level = array:get(LevelIdx, Levels),
     {UpdBlooms, []} =
         update_blooms(Entry, [], Manifest#manifest.blooms),
     UpdLevel = remove_entry(LevelIdx, Level, Entry),
     ?STD_LOG(pc019, ["remove", LevelIdx, UpdLevel]),
-    PendingDeletes =
-        update_pendingdeletes(
-            ManSQN, Entry, Manifest#manifest.pending_deletes
-        ),
+    PendingDeletes = update_pendingdeletes(ManSQN, Entry, PDs),
     UpdLevels = array:set(LevelIdx, UpdLevel, Levels),
     case is_empty(LevelIdx, UpdLevel) of
         true ->
@@ -695,9 +711,10 @@ release_snapshot(Manifest, Pid) ->
 %% This does not update the manifest, a call is required to clear_pending to
 %% remove the file from the manifest's list of pending_deletes.
 -spec ready_to_delete(manifest(), string()) -> boolean().
-ready_to_delete(Manifest, Filename) ->
-    PendingDelete =
-        maps:get(Filename, Manifest#manifest.pending_deletes, undefined),
+ready_to_delete(Manifest = #manifest{pending_deletes = PDs}, Filename) when
+    is_map(PDs)
+->
+    PendingDelete = maps:get(Filename, PDs, undefined),
     case {PendingDelete, Manifest#manifest.min_snapshot_sqn} of
         {Found, 0} when Found =/= undefined ->
             % no shapshots
@@ -717,10 +734,11 @@ clear_pending(Manifest, [], true) ->
     release_snapshot(Manifest, ?PHANTOM_PID);
 clear_pending(Manifest, [], false) ->
     Manifest;
-clear_pending(Manifest, [FN | RestFN], MaybeRelease) ->
-    PDs = maps:remove(FN, Manifest#manifest.pending_deletes),
+clear_pending(
+    Manifest = #manifest{pending_deletes = PDs}, [FN | RestFN], MaybeRelease
+) when is_map(PDs) ->
     clear_pending(
-        Manifest#manifest{pending_deletes = PDs},
+        Manifest#manifest{pending_deletes = maps:remove(FN, PDs)},
         RestFN,
         MaybeRelease
     ).
@@ -774,8 +792,8 @@ levelzero_present(Manifest) ->
 %% @doc
 %% Check to see if a hash is present in a manifest entry by using the exported
 %% bloom filter
-check_bloom(Manifest, FP, Hash) ->
-    case maps:get(FP, Manifest#manifest.blooms, undefined) of
+check_bloom(#manifest{blooms = Blooms}, FP, Hash) when is_map(Blooms) ->
+    case maps:get(FP, Blooms, undefined) of
         Bloom when is_binary(Bloom) ->
             leveled_ebloom:check_hash(Hash, Bloom);
         _ ->
@@ -1032,7 +1050,9 @@ replace_entry(LevelIdx, Level, Removals, Additions) ->
     UpdList = lists:append([LHS, lists:map(MapFun, Additions), Post]),
     leveled_tree:from_orderedlist(UpdList, ?TREE_TYPE, ?TREE_WIDTH).
 
-update_pendingdeletes(ManSQN, Removals, PendingDeletes) ->
+update_pendingdeletes(ManSQN, Removals, PendingDeletes) when
+    is_map(PendingDeletes)
+->
     DelFun =
         fun(E, Acc) ->
             maps:put(E#manifest_entry.filename, {ManSQN, E}, Acc)
@@ -1058,7 +1078,7 @@ update_pendingdeletes(ManSQN, Removals, PendingDeletes) ->
 %% be updated to represent the changes.  However, the bloom would bloat out
 %% the stored manifest, so the bloom must be stripped from the manifest entry
 %% as part of this process
-update_blooms(Removals, Additions, Blooms) ->
+update_blooms(Removals, Additions, Blooms) when is_map(Blooms) ->
     Additions0 =
         case is_list(Additions) of
             true -> Additions;
